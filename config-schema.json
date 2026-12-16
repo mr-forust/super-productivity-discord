@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "title": "Discord Rich Presence",
+  "properties": {
+    "privateMode": {
+      "type": "boolean",
+      "title": "Private mode",
+      "description": "Hide task titles, projects and tags. Discord still shows your status and timer.",
+      "default": true
+    },
+    "clientId": {
+      "type": "string",
+      "title": "Discord Application ID",
+      "default": "1582684692958810115",
+      "pattern": "^[0-9]{17,20}$"
+    }
+  }
+}
