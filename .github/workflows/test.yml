@@ -1,15 +1,90 @@
-name: Test
-on: [push, pull_request]
-permissions:
-  contents: read
+name: Build and release
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: plugin-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  plugin:
-    runs-on: ubuntu-latest
+  build:
+    if: >-
+      github.repository_id == '1498985713' &&
+      github.actor_id == '102158500' && github.triggering_actor == 'mr-forust' &&
+      (github.ref == 'refs/heads/main' || (github.event_name == 'push' && github.ref_type == 'tag'))
+    runs-on: [self-hosted, Linux, X64, workstation, sp-discord]
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      digest: ${{ steps.package.outputs.digest }}
     steps:
-      - uses: actions/checkout@v4
-      - run: ./build.sh
-      - run: node --test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: discord-rich-presence
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate release source
+        if: github.ref_type == 'tag'
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$GITHUB_REF_NAME" = "v$(node -p "require('./manifest.json').version")"
+          git merge-base --is-ancestor HEAD origin/main
+      - name: Build and test the plugin
+        id: package
+        run: |
+          ./build.sh
+          node --test
+          echo "digest=$(sha256sum dist/discord-rich-presence.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plugin
           path: dist/discord-rich-presence.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  verify:
+    needs: build
+    runs-on: [self-hosted, Linux, X64, workstation, sp-discord]
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plugin
+          path: ${{ runner.temp }}/verify
+      - name: Verify the release archive
+        working-directory: ${{ runner.temp }}/verify
+        env:
+          SHA256: ${{ needs.build.outputs.digest }}
+        run: |
+          echo "$SHA256  discord-rich-presence.zip" | sha256sum --check
+          unzip -tq discord-rich-presence.zip
+          diff -u <(printf '%s\n' config-schema.json manifest.json plugin.js) <(unzip -Z1 discord-rich-presence.zip | sort)
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.actor_id == '102158500' && github.triggering_actor == 'mr-forust'
+    needs: [build, verify]
+    runs-on: [self-hosted, Linux, X64, workstation, sp-discord]
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plugin
+          path: ${{ runner.temp }}/release
+      - name: Publish the verified ZIP for the existing tag
+        working-directory: ${{ runner.temp }}/release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA256: ${{ needs.build.outputs.digest }}
+        run: |
+          echo "$SHA256  discord-rich-presence.zip" | sha256sum --check
+          gh release create "$GITHUB_REF_NAME" discord-rich-presence.zip \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --title "Discord Rich Presence $GITHUB_REF_NAME"

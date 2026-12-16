@@ -44,3 +44,9 @@ node --test
 ```
 
 Install `dist/discord-rich-presence.zip`. Tests use simulated plugin events and a local mock Discord socket. They do not publish activity.
+
+## Maintainer workflow
+
+An owner push to `main` or a manual run on `main` builds, tests and verifies the ZIP. Pull requests do not run on the self-hosted runner. Review changes before merging them.
+
+To release, update the version in `manifest.json`, push the commit to `main` and wait for CI. Push a new `vMAJOR.MINOR.PATCH` tag on that commit. The workflow checks the version and ancestry, verifies the artifact checksum and publishes the ZIP to GitHub Releases. Only the publishing job has write access. Existing release tags cannot be moved or deleted.
