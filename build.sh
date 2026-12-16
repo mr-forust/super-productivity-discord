@@ -14,6 +14,7 @@ cp manifest.json config-schema.json dist/
 cd dist
 rm -f discord-rich-presence.zip
 export TZ=UTC
+chmod 0644 plugin.js manifest.json config-schema.json
 touch -t 202501010000 plugin.js manifest.json config-schema.json
 zip -Xq discord-rich-presence.zip manifest.json config-schema.json plugin.js
 unzip -tq discord-rich-presence.zip
