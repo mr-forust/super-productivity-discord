@@ -20,15 +20,23 @@ The plugin uses the Node.js runtime bundled with Super Productivity. No separate
 | Tracking state | Private mode (default) | Private mode off |
 | --- | --- | --- |
 | Tracking | Working · elapsed time | Task title · project and tags · elapsed time |
-| Timed focus | Working · countdown | Task title · project and tags · countdown |
-| Break | On a break | On a break |
-| Stopped | Idle | Idle |
+| Pomodoro or Countdown | Mode and countdown | Task title, mode, project, tags and countdown |
+| Flowtime | Flowtime and elapsed time | Task title, Flowtime, project, tags and elapsed time |
+| Break | Short or long break with timer | Same |
+| Paused | Focus paused or Break paused | Same |
+| Idle dialog | Away | Away |
+| Finish Day | Finishing the day | Finishing the day |
+| Stopped | Idle for 5 minutes, then hidden | Same |
+
+Focus status includes preparation, cycle number for Pomodoro, overtime and completion. Pauses freeze elapsed time. The plugin reads the saved mode from Super Productivity's `FOCUS_MODE_MODE` preference. If unavailable, it shows a generic focus label until a mode event arrives.
+
+Super Productivity fires `finishDay` before confirmation and final sync. Only today's summary triggers the status. It expires after about 20 seconds or when work resumes. Closing the app clears presence. Finishing an older day does not change your status.
 
 Open the plugin settings to change **Private mode** or use a different **Discord Application ID**. The default ID is ready to use. Discord controls the app name and how timers appear. Check Discord's activity sharing settings if friends cannot see your status.
 
 ## How it works
 
-The plugin listens to task changes and focus actions. It starts a small Node.js process to keep Discord's local IPC connection open. Only the displayed activity and application ID are written to a temporary user-only file in `/run/user/<uid>`. The process reconnects when Discord restarts, clears the activity on unload and exits after 32 seconds without a heartbeat if the app crashes.
+The plugin listens to task changes and focus actions. It starts a small Node.js process to keep Discord's local IPC connection open. The displayed activity, optional idle deadline and application ID are written to a temporary user-only file in `/run/user/<uid>`. The process reconnects when Discord restarts, clears the activity on unload and exits after 32 seconds without a heartbeat if the app crashes.
 
 Tested against Super Productivity 20.3.2 on Arch Linux with a native Discord client exposing `/run/user/<uid>/discord-ipc-0`. Web, mobile and isolated Flatpak environments are outside the tested setup.
 

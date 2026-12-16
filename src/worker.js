@@ -82,7 +82,7 @@ function discordWorker(dir, session) {
       if (!state) return stop();
       if (state.client !== client && socket) socket.destroy();
       client = state.client;
-      desired = state.activity;
+      desired = state.clearAt != null && now >= state.clearAt ? null : state.activity;
       if (!socket && now >= retry) connect();
       if (socket && (!ready || pending) && now > deadline) socket.destroy();
       if (socket && !socket.destroyed) publish();

@@ -2,7 +2,7 @@
   "id": "sp-discord-presence",
   "name": "Discord Rich Presence",
   "author": "mr-forust",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "manifestVersion": 1,
   "minSupVersion": "20.3.2",
   "description": "Show your current task and focus timer in Discord on Linux. Task names, projects and tags stay private by default.",
@@ -10,7 +10,7 @@
   "isSkipMenuEntry": true,
   "jsonSchemaCfg": "config-schema.json",
   "permissions": ["nodeExecution", "getAllProjects", "getAllTags"],
-  "hooks": ["currentTaskChange", "taskUpdate", "taskComplete", "taskDelete", "action"],
+  "hooks": ["currentTaskChange", "taskUpdate", "taskComplete", "taskDelete", "action", "finishDay", "dayChange", "anyTaskUpdate", "projectListUpdate"],
   "dataSharing": [{
     "recipient": "Discord",
     "data": ["taskStatus", "timeTracked"],
